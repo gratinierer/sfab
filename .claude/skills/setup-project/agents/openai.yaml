@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Project"
+  short_description: "Configure a repo for stories/issues tracking + GitHub issues"
+policy:
+  allow_implicit_invocation: false

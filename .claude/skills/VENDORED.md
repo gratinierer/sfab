@@ -32,6 +32,7 @@ skills from agentic_containers are the owner's.
 | `frame` | the owner's | | |
 | `de-risk` | the owner's | | |
 | `whats-next` | the owner's | | |
+| `setup-project` | the owner's | | |
 
 Matt Pocock's nine were identical to mattpocock/skills at `4ae2317` (2026-10-31) when copied; the hash is the first 12
 characters of each one's `computedHash` in the devcontainer's `skills-lock.json`.

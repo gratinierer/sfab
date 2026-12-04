@@ -6,7 +6,7 @@ These are recorded as a `Label:` line near the top of each open issue file
 (see `issue-tracker.md`) — not folder location, which tracks open/closed
 state only.
 
-| Label in setup-number5-repo | Label in our tracker | Meaning                                  |
+| Label in setup-project      | Label in our tracker | Meaning                                  |
 | --------------------------- | --------------------- | ----------------------------------------- |
 | `needs-triage`               | `needs-triage`        | Maintainer needs to evaluate this issue   |
 | `needs-info`                 | `needs-info`          | Waiting on reporter for more information  |

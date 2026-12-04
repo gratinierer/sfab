@@ -10,7 +10,7 @@ you to commit or push. Making file edits is fine; committing is the user's decis
 **Exception, skills that commit:** running a skill whose process includes commits is the explicit ask to commit for
 that skill's own commits, and to create and delete the short-lived branches and worktrees its process describes. That
 covers `/review-story`, `/review-code`, `/address-story-review-findings` and `/address-code-review-findings` (the
-record file after a review, and one commit per treated finding) `/implement-story` (its run log, per-ticket
+record file after a review, and one commit per treated finding), `/implement-story` (its run log, per-ticket
 branches, merges and closing moves), `/start-story`, `/frame` and `/de-risk` (the story documents and tickets they
 write), and `/deliver` (its `delivery.md` ledger, the story branch it creates with `gh issue develop`, the story
 documents at each phase boundary and the closing moves, besides the commits of the skills it drives). They stage only the paths they touched, follow the rest of this policy for the
