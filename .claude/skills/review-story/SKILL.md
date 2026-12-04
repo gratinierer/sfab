@@ -13,10 +13,15 @@ current tree, so the table converges.
 
 ## Scope
 
-- **Reads**: in a full pass, `.stories/<story>/spec.md`,
+- **Reads**: in a full pass, `.stories/<story>/story.md` (the frame, clarifications
+  and `Authored:` line, where it exists), `.stories/<story>/spec.md`,
   `.stories/<story>/issues/**` (including `done/`), and the source, config,
-  docs and ADRs the story makes claims about. In a delta pass, only what
-  step 1 prescribes. The step 0 delta covers the story directory only.
+  docs and ADRs the story makes claims about, plus the skill-owned
+  `../codebase-design/MATERIALITY.md` (relative to this skill's directory). In a delta pass, only what
+  step 1 prescribes. In both, `SECURITY_RULES.md` at the repo root in full and the
+  Accepted ADRs, all but their background sections, as the yardstick of the `rules` axis ([rules-axis.md](rules-axis.md)), read by
+  whoever runs the pass: the orchestrator when reviewing directly, the
+  sub-agent when dispatched. The step 0 delta covers the story directory only.
 - **Writes**: `.stories/<story>/review.md` only, and commits it (step 5).
 - **Never**: edits `spec.md`, the issue files, or any source. A wrong `spec.md`
   section becomes a finding; fixing it is a separate, explicitly requested step.
@@ -33,8 +38,9 @@ current tree, so the table converges.
 A model reviewing a story it wrote shares the blind spots that produced it.
 First establish who authored the story:
 
-1. **The `Authored:` line in `spec.md`** — `Authored: <ISO date> by <model>`,
-   or `by human`. Authoritative: it travels with the repo.
+1. **The `Authored:` line in `story.md`** — `Authored: <ISO date> by <model>`,
+   or `by human`. Authoritative: it travels with the repo. For a story without
+   a `story.md`, the committed `spec.md` `Authored:` line.
 2. **The session store**, for older stories or a missing line. Best-effort
    only: it is local to one machine:
 
@@ -88,7 +94,7 @@ author and the orchestrator's, even for a human-authored story. See
 
 ### 0. Clean commit, baseline, delta
 
-**Clean commit first, in every mode.** If `spec.md`, `issues/**` or `review.md`
+**Clean commit first, in every mode.** If `story.md`, `spec.md`, `issues/**` or `review.md`
 of the story have uncommitted changes (`git status --porcelain -- .stories/<story>`,
 which also shows untracked files), offer one commit of them before the pass
 (`Commit story <n> documents before review (#<n>)`). If the user declines, the
@@ -96,6 +102,9 @@ pass does not start: there is no working-tree review.
 
 **Baseline.** The sha in the `Reviewed` column of the newest `Kind = review`
 journal row (at least 10 characters; a `walkthrough` row never counts).
+
+**Rules file.** Run the rules-file check of [rules-axis.md](rules-axis.md)
+now; it warns and never stops.
 
 **Full pass instead of delta**, with the reason in the journal `Notes`, when:
 
@@ -105,7 +114,10 @@ journal row (at least 10 characters; a `walkthrough` row never counts).
 - the sha is not reachable from `HEAD` (`git merge-base --is-ancestor <sha> HEAD`
   fails after a rebase or squash);
 - the delta is large: changed files exceed half of the story's files, or half
-  of its bytes (compare the changed files' sizes with `wc -c` over the story).
+  of its bytes (compare the changed files' sizes with `wc -c` over the story);
+- the existing `review.md`'s `Axes:` line lists five axes, without `rules`;
+- the newest `review` row's `Notes` record `security skipped`, and the rules
+  file is now applied (it passes, or warns at 31 to 40 days).
 
 **Delta command**, run by the orchestrator:
 
@@ -131,6 +143,13 @@ then `git show --name-only --format= <commit>` for each). If any, warn in chat
 and in `Notes`, naming the shas and the other paths. Warn only, never block.
 Plain code commits that do not touch the story stay silent.
 
+**No tickets yet.** The story has no tickets yet when neither `issues/` nor
+`issues/done/` holds an implementation ticket (as "Wayfinding operations" in
+`docs/agents/issue-tracker.md` defines it). If so and `spec.md` exists, warn in
+chat and in `Notes` that a second review will be needed after the breakdown.
+Warn only, never block or ask, in every mode, `auto` and caller mode
+included. "Requires / Next" then offers `/to-tickets` when no row is `open`.
+
 **Nudge.** If the last three `review` rows were all delta passes (their `Notes`
 say `delta`), the report says a `full` pass may be due: unchanged claims that
 drifted from the code are only caught by a full pass.
@@ -145,7 +164,10 @@ touching the story's subject.
 the decisions that explain the open ones.
 
 **Delta pass**: read only
-- the `Authored:` line of `spec.md` (for independence);
+- the `Authored:` line of `story.md`, else of the committed `spec.md`, else the session store (for independence);
+- `SECURITY_RULES.md` in full, unless step 0 skipped it, and the Accepted ADRs, all but their background
+  sections ([rules-axis.md](rules-axis.md))
+  (by whoever runs the pass: the orchestrator when reviewing directly, the sub-agent when dispatched);
 - the changed hunks from step 0;
 - the section of the file that encloses each hunk (the nearest heading up to the next
   heading of the same level);
@@ -164,8 +186,26 @@ code against spec belongs to `/review-code`.
 **Sub-agent hand-off.** When the pass is dispatched to a sub-agent (see
 "Reviewer independence" and "Auto mode"), the orchestrator runs step 0 and
 passes in the changed-file list, the diffs, and the open and recently closed
-rows. The sub-agent reads beyond that only to follow a reference from a hunk or
+rows, and names `MATERIALITY.md` and `rules-axis.md` by absolute path,
+`SECURITY_RULES.md` by repo-relative path (or step 0's skip warning instead),
+and each Accepted ADR by its ADR id. **Pointers, not
+pastes**: a prompt names files, it does not contain them. Repo files are given
+by repo-relative path; skill files by absolute path, composed from this
+skill's base directory as the harness reports it. Content without a file (the
+changed-file list, the diffs, the rows, step 0's skip warning) is still
+written into the prompt. The orchestrator opens no ADR, neither to find the
+Accepted ones, which it does from their Status lines alone
+([rules-axis.md](rules-axis.md)), nor to check a returned `rules` finding,
+whose ADR id and the sub-agent's quote of the rule are its evidence. The
+prompt says: "If you cannot read a file this prompt names, stop: report the
+path and the error and review nothing; never review without it." The
+sub-agent reads beyond that only to follow a reference from a hunk or
 a finding. Independence rules are unchanged.
+
+If the sub-agent reports a file it could not read, the pass has failed: show
+the user the path and the error, write no journal row and no findings for the
+pass (skip steps 4 and 5), and commit nothing. In `auto`, the loop stops
+there.
 
 ### 2. Re-verify the existing findings first
 
@@ -180,6 +220,13 @@ before looking for anything new: open rows, then closures.
 - Consciously accepted → `wontfix`, only ever on the user's say-so.
 - Still true → stays `open`; add a comment if the evidence changed.
 
+No agent path demotes an `open` row to `advisory`: a reviewer could otherwise
+drain the gate instead of resolving findings. Only the user does that, by
+direct instruction, and it is recorded in "Advisories" below.
+
+A `rules` row also follows [rules-axis.md](rules-axis.md) "Findings" and
+"Waivers", which set how it is classified, closed, waived and audited.
+
 **Closures since the last review.** Anyone may close a finding (an
 implementing agent, a `/address-story-review-findings` walkthrough); this
 skill *audits* those flips. Take every row closed since the newest
@@ -193,16 +240,26 @@ comment's evidence holds:
   which is the thing worth knowing.
 - Closed as **filed** (the work moved into a story issue) → check the issue
   exists and carries the work. Do **not** require it to be implemented;
-  filing resolves the *finding*, and the issue has its own lifecycle.
+  filing resolves the *finding*, and the issue has its own lifecycle. A
+  `rules` row closed as filed is reopened instead: [rules-axis.md](rules-axis.md)
+  "Waivers".
 - Closed as `wontfix` → check the comment records the user's reason, not the
   agent's. A `wontfix` an agent talked itself into is a finding of its own.
 
 Rows closed before that journal row were audited by the pass that followed
 them; leave them alone. This step is the same in delta and full passes.
 
+**Advisory rows.** An `advisory` is recorded, not owed. Audit it like a
+`wontfix`: a full pass re-checks **all** of them, a delta pass those whose
+enclosing region (the section the row's `Affects` cites) drifted. An advisory
+that does pass the test after all (it cites a source it breaks, or its failure
+mode is now demonstrable) is a finding of its own: file a new material
+finding that points at the row, never flip the row yourself. Advisory rows
+persist in the table as an audit trail.
+
 Never delete a row and never renumber one. `R4` means `R4` forever.
 
-### 3. Hunt for new findings along five axes
+### 3. Hunt for new findings along six axes
 
 Tag every finding with exactly one axis, so a review stays substantive
 instead of drifting into wording nits:
@@ -218,17 +275,33 @@ instead of drifting into wording nits:
   section, a decision) is `convention`, below.
 - **completeness** — work the story implies but never tickets: a decision with
   no issue carrying it out, a dependency nobody owns, an acceptance criterion
-  no listed task can meet.
+  no listed task can meet. In full passes only, since a delta pass may not
+  read the whole `story.md` and `spec.md`: every frame uncertainty is cited
+  in the spec as answered or explicitly Out.
 - **convention** — `docs/agents/issue-tracker.md` compliance: `Label:` lines,
   numbering from `01`, closed issues in `done/`, `Blocked by` referring to
   issue numbers, spec/review file placement.
 - **staleness** — the story describes a world that has moved: the branch
   merged, the interim change was discarded, the referenced ADR was superseded.
+- **rules** — a decision in `spec.md` or an issue requires or implies breaking
+  a rule in `SECURITY_RULES.md` or contradicts an Accepted ADR, as
+  [rules-axis.md](rules-axis.md) defines. Coding standards are in no axis.
 
 Prefer findings that would cost someone a day; a finding nobody would act on
 is noise in a table that must stay readable for the life of the story.
 
-Verify facts yourself: read the files, count the occurrences, run the search.
+**Classify each new finding as you create it**, by the cite-or-name test of
+`MATERIALITY.md`: *material* (`open`) or *advisory* (`advisory`, its
+`Description` ending with a one-line `failed test: <reason>`). Zero findings is
+a full success; never pad a pass. The classification is yours alone, with the
+evidence in hand, and a dispatched sub-agent classifies its own findings; the
+orchestrator transcribes and never reclassifies.
+
+**Dedup.** Never re-raise an issue as a new finding while an `advisory` row
+covers it, unless that row's `Affects` section changed or the user promoted it.
+
+Verify facts yourself: read the files, count the occurrences, run the search;
+when the pass was dispatched, never an ADR (step 1, "Sub-agent hand-off").
 A sub-agent is fine for a self-contained, wide check (e.g. "does any spec
 declare `securitySchemes`?"); the conclusion still has to be backed by output
 you saw.
@@ -236,7 +309,12 @@ you saw.
 ### 4. Write `review.md`, then report
 
 Persist first, discuss after: an unsaved review is lost if the session dies.
-Then show the user the open rows as a table in chat and offer to act on them.
+An `Axes:` line that lists five axes is rewritten to the template's six. Then
+repeat any rules-file warning from step 0, and show the user the open rows as
+a table in chat; "Requires / Next" offers to act on them.
+Material rows come first; all advisories follow as one trailing batch,
+**defaulted-ignored**: they need no answer. An objection to an advisory row
+flips it to `open`, recorded with the user's reason.
 
 Rows are durable, not authoritative: the user can argue any finding down to
 `wontfix` afterwards; that is a normal outcome, not a failure of the review.
@@ -251,8 +329,7 @@ the explicit ask, per the exception in `docs/agents/commit-policy.md`.
   the branch's own and the owner hasn't ruled that its commits go here, ask
   then.
 - Uncommitted story documents were dealt with in step 0, before the pass.
-- Stage `review.md` alone, by name. The subject is `Review story <n> and
-  record R<a>-R<b> (#<n>)`, or `Review story <n>, no new findings (#<n>)`; the body says
+- Stage `review.md` alone, by name. The subject is `Review story <n> and record R<a>-R<b> (#<n>)`, or `Review story <n>, no new findings (#<n>)`; the body says
   what the closure audit did and whether the pass was delta or full, and the
   trailers follow `docs/agents/commit-policy.md`. Never push.
 
@@ -284,9 +361,8 @@ mid-loop:
 - the reviewer model: one other than the story's author **and** the
   orchestrator's, as in "Reviewer independence". If none is available, say so
   and stop;
-- uncommitted story documents (`spec.md`, `issues/**`, `review.md`): offer to
-  commit them as one commit, `Commit story <n> documents before
-  review (#<n>)`. If the user declines, the loop doesn't start, because every finding
+- uncommitted story documents (`story.md`, `spec.md`, `issues/**`, `review.md`): offer to
+  commit them as one commit, `Commit story <n> documents before review (#<n>)`. If the user declines, the loop doesn't start, because every finding
   on a dirty document would stay open;
 - the **baseline**: run the repo's `scripts/check` once, because an address
   pass may change code as well as documents. If the repo has none, say there
@@ -294,13 +370,20 @@ mid-loop:
   run without check gating. In the latter case the address passes don't
   revert a finding for a failure the baseline already showed.
 
+### Caller mode
+
+Inside `auto` only, a calling skill, such as `deliver`, can hand over the
+up-front answers instead: see [caller-mode.md](caller-mode.md). Without them, no step
+changes.
+
 ### The loop
 
 1. **Review**: steps 1–5, dispatched to a fresh sub-agent on the chosen
-   model, without step 4's offer to act on the rows. Step 0 runs as written
+   model, without the offer to act on the rows. Step 0 runs as written
    (round 1 honours `full`), and the orchestrator hands the diffs to the
    sub-agent. `Reviewed` is the short sha (at least 10 characters) of `HEAD`
-   before the review's own commit.
+   before the review's own commit. A review that failed on an unreadable file
+   (step 1, "Sub-agent hand-off") stops the loop at once: no address pass.
 2. **Stop, clean**, if no row is `open`.
 3. **Stop, limit**, if X address passes have run.
 4. **Stop, no progress**, without an address pass, if every open row would
@@ -319,6 +402,8 @@ mid-loop:
    after the next review and list the failure as needing the user.
 8. Go to 1.
 
+Advisories never keep the loop going: a round that adds only advisories ends on "Stop, clean", because an advisory is not `open`. The address pass ignores them, and the final report lists them.
+
 The address pass leaves open whatever needs the user (design or product
 decisions the story doesn't record, ambiguity, waivers, destructive or
 out-of-scope fixes, important findings, files with unrelated uncommitted
@@ -330,11 +415,20 @@ One chat summary, in this order:
 
 1. Findings that need the user, each with why, including rows step 4 found
    still waiting.
-2. Rounds run, and the stop reason: clean, limit, no progress, or a failing
-   check.
+2. Rounds run, and the stop reason: clean, limit, no progress, a failing
+   check, or a failed pass with its path and error; any rules-file warning
+   from step 0.
 3. The commits made, as short shas with subjects.
 4. Every autonomous decision: finding, outcome, why.
 5. Story issues the loop filed, as unreviewed.
+6. Every standing `advisory` row (`R<n>`, `Affects`, description), so the user can
+   promote any. Required, even when the list is empty (`none`).
+
+## Requires / Next
+
+Requires: nothing; it reviews whatever the story holds. Next: at the end of a
+standalone run, make the offer [next.md](next.md) picks; in caller mode print
+nothing.
 
 ## File format
 
@@ -348,8 +442,8 @@ and walkthroughs, distinguished by `Kind`; the
 findings table lists what each pass found and what became of it. Rows are
 never deleted — a fixed finding flips to `resolved`, it does not disappear.
 
-Statuses: `open` / `resolved` / `wontfix` / `superseded`.
-Axes: `factual` / `consistency` / `completeness` / `convention` / `staleness`.
+Statuses: `open` / `resolved` / `wontfix` / `superseded` / `advisory`.
+Axes: `factual` / `consistency` / `completeness` / `convention` / `staleness` / `rules`.
 Conventions: `docs/agents/issue-tracker.md`, section "Review file".
 
 ## Review journal
@@ -380,20 +474,24 @@ Conventions: `docs/agents/issue-tracker.md`, section "Review file".
   a model pass are not the same evidence.
 - `Findings` — `3 new, 2 resolved, 4 still open`. Add `1 reopened` when the
   closure audit reopened a row, so an unsupported closure is visible from the
-  journal alone.
+  journal alone. Count advisories apart: `2 new (1 advisory)`.
 - `Notes` — one clause on what changed since the last pass, if anything; the
-  reason for a full pass (step 0), mixed-commit warnings, and the
-  `delta`/`full` mode.
+  reason for a full pass (step 0), mixed-commit warnings, rules-file warnings
+  (`security skipped: …` for a skip), and the `delta`/`full` mode.
 
 **Findings** — one row per finding, appended in discovery order:
 
 - `#` — `R1`, `R2`, … never reused, never renumbered.
-- `Status` — `open` / `resolved` / `wontfix` / `superseded`.
-- `Axis` — one of the five.
+- `Status` — `open` / `resolved` / `wontfix` / `superseded` / `advisory`
+  (recorded, not owed; set by the reviewer on a new finding that fails the
+  cite-or-name test of `MATERIALITY.md`, never on an existing `open` row).
+  The user alone promotes or demotes between `open` and `advisory`, by
+  direct instruction; the pass records the flip with the user's reason.
+- `Axis` — one of the six.
 - `Affects` — the story issue(s) or file the finding is about: `02`,
   `spec.md`, `01, 04`.
 - `Description` — the finding in one sentence, specific enough to act on.
-  Name the file and the symbol.
+  Name the file and the symbol. An `advisory` ends with `failed test: <reason>`.
 - `Comments` — dated notes, newest appended: what resolved it, who waived it,
   what evidence changed. Keep each short.
 

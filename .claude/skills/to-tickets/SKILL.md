@@ -1,7 +1,6 @@
 ---
 name: to-tickets
-description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker).
-disable-model-invocation: true
+description: "Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker). Use only when the user, or an agent acting on the user's explicit request, asks to break a spec into tickets or issues; never start it unasked, for example before the spec is approved."
 ---
 
 # To Tickets
@@ -14,7 +13,9 @@ In this repo the issue tracker is `docs/agents/issue-tracker.md` and the triage 
 
 ### 1. Gather context
 
-Work from whatever is already in the conversation context. If the user passes a reference (a spec path, an issue number or URL) as an argument, fetch it and read its full body and comments.
+Work from whatever is already in the conversation context. If the user passes a reference (a spec path, an issue number or URL) as an argument, fetch it and read its full body and comments, after the spec gate below when it names a `.stories/` story.
+
+**Spec gate.** When the input is a `.stories/` story, check its `spec.md`. If it is missing or empty (as `docs/agents/issue-tracker.md` defines it), stop and ask: say which, that `/to-spec` writes it, and ask whether to break down without a spec anyway. Continue only on the user's explicit override, then work from the conversation and any non-empty spec, never fetching a missing one. The gate checks the spec only, not open uncertainty tickets (`to-spec` owns those). Input outside `.stories/` is ungated.
 
 ### 2. Explore the codebase (optional)
 
@@ -59,7 +60,8 @@ Iterate until the user approves the breakdown.
 
 Publish the approved tickets. **How** depends on the tracker `docs/agents/issue-tracker.md` describes; the tickets are the same either way, only the shape of the blocking edges changes:
 
-- **Local files** → write one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first). Each file's "Blocked by" lists the numbers/titles it depends on. Use the per-ticket file template below: one ticket per file, never a single combined file.
+- **Local files, for a `.stories/` story** → write one file per ticket at `.stories/<story>/issues/<NN>-<slug>.md`, as `docs/agents/issue-tracker.md` defines, in dependency order (blockers first). Number after the highest number in both `issues/` and `issues/done/`, so a closed ticket's number is never reused. Use the story ticket template below: a `Label:` line from the triage vocabulary, and a `Blocked by: NN, NN` line for each ticket with prerequisites (another story's ticket as `<story>#<NN>`), per "Blocking" in `issue-tracker.md`.
+- **Local files, for other input** → write one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first). Each file's "Blocked by" lists the numbers/titles it depends on. Use the local ticket template below: one ticket per file, never a single combined file.
 - **A real issue tracker (GitHub, Linear, …)** → publish one issue per ticket in dependency order (blockers first) so each ticket's blocking edges can reference real identifiers. Use the platform's native blocking relationship where it has one; otherwise set each ticket's "Blocked by" to the blocking issues. If the source was an existing issue, make each ticket its sub-issue (tracker doc's operation). Apply the `ready-for-agent` triage label unless instructed otherwise; the tickets are agent-grabbable by construction.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
@@ -80,6 +82,24 @@ Do NOT close or modify any parent issue.
 - [ ] Acceptance criterion 2
 
 </local-ticket-template>
+
+<story-ticket-template>
+
+Label: ready-for-agent
+Blocked by: NN, NN (omit the line when the ticket has no blockers)
+
+# <NN>: <Ticket title>
+
+## What to build
+
+The end-to-end behaviour this ticket makes work, from the user's perspective.
+
+## Acceptance criteria
+
+- [ ] Criterion 1
+- [ ] Criterion 2
+
+</story-ticket-template>
 
 <issue-template>
 
@@ -102,4 +122,10 @@ The end-to-end behaviour this ticket makes work, from the user's perspective, no
 
 </issue-template>
 
-In either form, avoid specific file paths or code snippets: they go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.
+In every form, avoid specific file paths or code snippets: they go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.
+
+## Requires / Next
+
+Requires: the story's `spec.md`, from `/to-spec`. Next: `/review-story`, for a `.stories/` story only. A breakdown outside `.stories/` ends with no offer and no `Next:` line.
+
+After publishing a story's tickets, end with "**The tickets are published.** Next would be a review: a) `/review-story <story> auto 3` (reviews and fixes the findings for up to 3 rounds, committing as it goes, and asks you only about what needs a human), or b) `/review-story <story>` (one review pass). Which one, or none?" "a" or a plain yes runs a), "b" runs b), in this session as the user's explicit invocation; anything else ends the run. Invoked by another skill (its prompt names the caller, such as `deliver`), end with only `Next: /review-story`.

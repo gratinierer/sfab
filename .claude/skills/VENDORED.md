@@ -27,6 +27,11 @@ skills from agentic_containers are the owner's.
 | `to-spec` | mattpocock/skills, `skills/engineering/to-spec/` | | |
 | `decision-form` | the owner's | | |
 | `deploy-on-aws` | the owner's, written in this repo (`.stories/23-deploy-on-aws-skill/`) | | |
+| `deliver` | the owner's | | |
+| `start-story` | the owner's | | |
+| `frame` | the owner's | | |
+| `de-risk` | the owner's | | |
+| `whats-next` | the owner's | | |
 
 Matt Pocock's nine were identical to mattpocock/skills at `4ae2317` (2026-10-31) when copied; the hash is the first 12
 characters of each one's `computedHash` in the devcontainer's `skills-lock.json`.
@@ -52,3 +57,7 @@ A skill here calls only skills that are also here, so a dependency is vendored w
 `grill-with-docs`, it only calls `grilling`, which is already here.
 
 Later changes made in this repo are recorded in git history.
+- The owner's skills and the shared review, address, planning and design skills were brought up to date together:
+  they add the frame-first story layout (`story.md` first, `spec.md` last; ADR 0013), the `advisory` status and
+  `rules` axis, and the `/deliver` orchestrator. They use this repo's conventions as above; `/deliver` creates the
+  GitHub issue without asking and always asks before closing it.

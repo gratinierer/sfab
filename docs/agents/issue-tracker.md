@@ -3,6 +3,30 @@
 Work is organised in **stories** (each tied to a GitHub issue) containing
 numbered **issues**, all tracked as markdown files under `.stories/`.
 
+## Story workflow
+
+`start-story` → `de-risk` → `to-spec` → `to-tickets` → `review-story` → `implement-story` → close
+
+Each step's skill owns its details. What each step leaves in the story folder:
+
+- `start-story`: `story.md` (frame and clarifications) and an empty
+  `review.md`; then the uncertainty tickets, filed by `frame`.
+- `de-risk`: each uncertainty ticket's `## Answer` and its `artifacts/`.
+- `to-spec`: `spec.md`.
+- `to-tickets`: implementation issues in `issues/`.
+- `review-story`: `review.md`; `address-story-review-findings` treats its
+  findings.
+- `implement-story`: the code, `implementation.md` and `code-review.md`.
+- close: issues in `issues/done/`, the story in `.stories/done/` (see
+  "Closing an issue or story").
+
+A workflow skill the user invoked ends with "X is done. Next would be Z.
+Shall we continue with it now?"; a yes runs Z. When Z is a review or
+`address-*` step, it offers two variants instead, a) with `auto` and b)
+without, and names the reply that picks each. Any other reply ends the run.
+Invoked by another skill, it prints only a `Next:` statement. `/whats-next`
+reads a story's files and names the step that comes next.
+
 ## Conventions
 
 - One story per directory: `.stories/<n>-<slug>/`, e.g.
@@ -18,7 +42,15 @@ numbered **issues**, all tracked as markdown files under `.stories/`.
   `.stories/` directory is purely a local organisational grouping, the
   GitHub issue backing it is a plain issue like any other. The numbered
   `issues/NN-*.md` files below stay local; they don't get GitHub issues.
-- The story spec is `.stories/<story>/spec.md`.
+- A story directory holds, at its root: `story.md` (the cheap, churnable
+  record: an `Authored: <ISO date> by <model or "human">` line on top, then
+  `## Frame` and `## Clarifications`), `spec.md` (decisions only, citing
+  `story.md`, issue `## Answer`s and artifacts; written **last**), `review.md`,
+  `code-review.md`, `implementation.md` (the `implement-story` run log),
+  `delivery.md` (the `deliver` run ledger), `issues/` and `artifacts/` — plus `map.md` when the story uses wayfinder
+  tickets. A story may exist frame-only (`story.md` plus issues) while its
+  uncertainties are de-risked. The story spec is `.stories/<story>/spec.md`;
+  it is **empty** when it has no non-whitespace content.
 - Implementation issues are one file per ticket at
   `.stories/<story>/issues/<NN>-<slug>.md`, numbered from `01`, never a single
   combined tickets file.
@@ -38,7 +70,7 @@ numbered **issues**, all tracked as markdown files under `.stories/`.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a new story directory under `.stories/` (with a `spec.md`) if none
+Create a new story directory under `.stories/` (with a `story.md`) if none
 already covers this work, and/or a new numbered issue file under its
 `issues/`.
 
@@ -49,13 +81,20 @@ or the story/issue identifiers, directly.
 
 ## Starting work from a bare GitHub issue
 
+Run this flow via the `/start-story` skill.
+
+A `/deliver` run drives this flow as the user's own invocation of
+`/start-story` (see AGENTS.md, "Delivering work"). Step 8's stop stands: the
+flow still scaffolds `story.md` only and continues to nothing; a `/deliver`
+run proceeds through its own later phases, never from inside this flow.
+
 If the user names a bare GitHub issue — `#42`, an issue URL, or
 `owner/repo#42`; a plain `42` only when they're clearly asking to start work
 on it ("work on 42") — and no `.stories/<n>-*/` directory exists yet,
 scaffold one before proceeding:
 
 1. **Existing folder check first.** If `.stories/<n>-*/` already exists,
-   stop here — reference its `spec.md`/`issues/` instead of fetching or
+   stop here — reference its `story.md`/`spec.md`/`issues/` instead of fetching or
    grilling again. Match on the full number plus the trailing `-`, so `4`
    never matches `42-…`.
 2. **Repo mismatch.** `#42` and `42` always mean this repo (see
@@ -70,35 +109,58 @@ scaffold one before proceeding:
 4. **Derive the slug** as a short kebab-case form of the summary, show it to
    the user, and let them confirm or edit it before creating
    `.stories/<n>-<slug>/`.
-5. **Seed `spec.md`** from the fetched content (GitHub issue link, Goal from
-   the title/body), and create an empty `review.md` beside it from the
+5. **Seed `story.md`** from the fetched content (GitHub issue link, Goal
+   from the title/body), and create an empty `review.md` beside it from the
    template in the `review-story` skill (see "Review file" below). An absent
    `review.md` is the signal "never reviewed", so scaffolding always writes
    the empty one rather than leaving the file out. Add an
-   `Authored: <ISO date> by <model or "human">` line to `spec.md`'s header —
+   `Authored: <ISO date> by <model or "human">` line to `story.md`'s header —
    `review-story` uses it to avoid having a story reviewed by the model that
    wrote it (see "Review file").
-6. **Grill it.** Use the `grilling` skill's design-tree/round format to work
-   through ambiguities in the ticket with the user, starting from the
-   fetched facts. This is a conversation, not a solo pass — never answer the
-   user's own questions for them.
-7. **Persist the result** as a `## Clarifications` section appended to
-   `spec.md`, recording the resolved questions and answers (not just the
-   conclusions) so later sessions see the original requirement, not just
-   where it landed.
-8. **Stop there.** This scaffolds `spec.md` only — slicing settled decisions
-   into numbered `issues/NN-*.md` files is a separate, later step, not part
-   of this flow.
+6. **Frame it.** Use the `frame` skill, starting from the fetched facts:
+   draft the one-page scope, let the user correct it, settle it with one
+   grill round against the draft. This is a conversation, not a solo pass —
+   never answer the user's own questions for them.
+7. **Persist the result**: the settled `## Frame` into `story.md`, and the
+   corrections and grill questions with their answers as a `## Clarifications`
+   section appended to `story.md` (not just the conclusions) so later sessions
+   see the original requirement, not just where it landed.
+8. **Stop there.** This scaffolds `story.md` only; `spec.md` is written last,
+   after the frame's uncertainties are resolved. The stop is the default; a
+   yes to `start-story`'s next-step offer lifts it. What comes next is
+   filing the uncertainty tickets, owned by `frame`, when the frame lists
+   any, else `/to-spec`.
+
+## Frame
+
+A story starts frame-first. The `frame` skill drafts a one-page agreement
+on the reading, the touched areas, what is in and out, and the
+uncertainties; the user corrects it, and one `grilling` round settles it.
+Every uncertainty names the artifact that retires it (mockup, datamodel
+sketch, spike, or a freeform escape), and each becomes a wayfinder ticket
+that resolves before `spec.md` is written; the spec cites the artifacts it
+was settled from. This is a gate: `to-spec` stops while any `Type:`-carrying
+ticket is still open in `issues/`. Work them with `/de-risk`, or drop one by
+closing it as Out (`## Answer`, `wontfix` label, moved to `issues/done/`).
+
+`story.md` holds the frame (see "Conventions"). Frame churn never stales a
+spec review (the staleness test in "Before implementing a story" ignores
+`story.md`). Before spec'ing, read `story.md` and the issues'
+`## Answer`s. A story without a `## Frame` in `story.md` has never been
+framed: frame it before grilling it deeply or spec'ing it.
 
 ## Review file
 
-Every story directory has a `review.md` beside its `spec.md`, created empty
-when the story is scaffolded. It is written by the `review-story` skill
+Every story directory has a `review.md` beside its `story.md` and `spec.md`,
+created empty when the story is scaffolded. It is written by the `review-story` skill
 (`/review-story`) and holds two tables:
 
 - a **review journal** (`Date`, `Kind`, `Reviewed`, `By`, `Findings`,
   `Notes`), one row per pass, newest last. `Kind` is `review` or
-  `walkthrough`;
+  `walkthrough`. `Reviewed` is the commit sha the pass reviewed (`HEAD` when it
+  started, at least 10 characters) and the baseline of the next delta pass and
+  of the implementation gate; never `working tree` (legacy rows may still say
+  so);
 - a **findings table** (`#`, `Status`, `Axis`, `Affects`, `Description`,
   `Comments`), one row per finding.
 
@@ -109,17 +171,25 @@ Rules:
   audit trail, the journal is the history of passes.
 - **Statuses**: `open`, `resolved`, `wontfix` (consciously accepted, only on
   the user's say-so), `superseded` (made irrelevant by a later decision
-  rather than fixed).
+  rather than fixed), `advisory` (recorded, not owed: a finding that fails
+  the cite-or-name test of `codebase-design/MATERIALITY.md`; it is not
+  `open`, so no gate counts it, and it needs no user say-so). Only the
+  reviewer classifies a new finding as `advisory`, with a one-line
+  `failed test:` reason in the row; only the user promotes it to `open`
+  or demotes an `open` row to `advisory` (never a `rules` row: see review-story's `rules-axis.md` "Findings"), and the agent
+  records the flip with the user's reason. Security findings are never `advisory`.
 - **Axes**: `factual`, `consistency`, `completeness`, `convention`,
-  `staleness` — see the `review-story` skill for what each one covers.
+  `staleness`, `rules` (a decision that breaks a `SECURITY_RULES.md` rule or
+  contradicts an Accepted ADR) — see the `review-story` skill for what each one
+  covers.
 - **Anyone may flip a row to `resolved`.** An agent that fixes finding `R4`
   while implementing issue `02` updates `R4` there and then, dated.
   `/review-story` audits those flips on its next pass — re-checking every
   closure made since the last `Kind = review` row and reopening the original
   row if the evidence does not hold — but it is not the only thing allowed to
   make them.
-- Only `/review-story` writes findings; its review steps never edit `spec.md`
-  or the issue files. A wrong `spec.md` becomes a finding, and fixing it is a
+- Only `/review-story` writes findings; its review steps never edit `story.md`,
+  `spec.md` or the issue files. A wrong `spec.md` becomes a finding, and fixing it is a
   separate step: `/address-story-review-findings`, run by the user or by the
   `auto` loop below.
 - **Acting on findings** is `/address-story-review-findings`: it walks the
@@ -129,8 +199,7 @@ Rules:
   the story and the code, but interactively only on a per-finding go-ahead:
   a blanket "yes, fix things" is not consent for the next eight findings.
   It commits each treated finding without asking, and `/review-story`
-  commits `review.md` after each pass, unless the user said `nocommit`; see
-  the exception in `commit-policy.md`.
+  commits `review.md` after each pass, unless the user said `nocommit`; see the exception in `commit-policy.md`.
   - **`auto` exception**: when the user passes an explicit `auto` argument,
     that is standing consent and the skill works through the findings
     unattended. The guards stay: it never waives (a `wontfix` always needs
@@ -140,17 +209,20 @@ Rules:
     guessing. A row still waiting on the user since an earlier pass, with
     nothing changed, isn't treated again, so it gets no comment and no commit.
     Running under the CLI's own autopilot is **not** `auto` — only the
-    typed argument is. See the skill for the full rules.
+    typed argument is. Picking a) at a next-step offer that displays the
+    `auto` command counts as typing it; every guard above stays. See the
+    skill for the full rules.
   - **The `auto` loop**: `/review-story <story> auto [X]` reviews, runs the
     `auto` walkthrough, and reviews again, up to X walkthroughs (default 3),
     always ending on a review. It asks everything up front and reports what
     needs the user at the end. See the skill's "Auto mode".
-- **Reviewer independence**: `spec.md` carries an
+- **Reviewer independence**: `story.md` carries an
   `Authored: <ISO date> by <model or "human">` line. A model may not review a
   story it wrote — `/review-story` dispatches the pass to a different model
   instead, and records both in the journal's `By` column. Human-authored
   stories are exempt, except in the `auto` loop, where every review runs on a
-  model other than the author's and the orchestrator's.
+  model other than the author's and the orchestrator's. Prefer a different
+  vendor family; a different model of the same family is the fallback.
 
 ## Code review file
 
@@ -159,13 +231,14 @@ A story's code reviews are recorded in `.stories/<story>/code-review.md`, beside
 outlive the conversation. It holds the same two tables as `review.md`:
 
 - a **review journal**, one row per pass, newest last. `Kind` is `code-review` for a `/review-code` run or
-  `walkthrough` for a pass of `/address-code-review-findings`, or `check` for the `scripts/check` run before a review. `Reviewed` names the issues and the commit range,
+  `walkthrough` for a pass of `/address-code-review-findings`, or `check` for the `scripts/check` run before a review
+  (a fact about the tree: the gates read only `code-review` rows). `Reviewed` names the issues and the commit range,
   such as `04, 05 @ 862ddba..e2b740c`, and `By` names the reviewers' model and the code's author, which differ:
   `/review-code` runs its reviewers on a model other than the one that wrote the code.
-- a **findings table**, with IDs `C1`, `C2` and so on, never reused, and `Axis` as `standards`, `spec` or `security`. The
+- a **findings table**, with IDs `C1`, `C2` and so on, never reused, and `Axis` as `standards`, `spec` or `security`. The three
   axes stay apart and aren't ranked against each other.
 
-The statuses and the rules for rows are those of the review file: rows are never deleted or renumbered, `wontfix`
+The statuses and the rules for rows are those of the review file, `advisory` included: rows are never deleted or renumbered, `wontfix`
 needs the user's own reason, and anyone may flip a row to `resolved` with a dated comment. Acting on the findings is
 `/address-code-review-findings`, which walks the open rows one at a time with the user, or unattended with `auto`.
 Both skills commit their own work without asking unless told `nocommit`: `/review-code` the record file, the
@@ -183,12 +256,35 @@ in any of these three cases:
    `/review-story` first.
 2. **Any row with status `open`**: list them and ask whether to address them
    first, waive them, or proceed anyway.
-3. **Stale review**: `spec.md` or any file under `issues/` was modified after
-   the newest `Kind = review` journal row's date. The story moved since it was
-   last reviewed; recommend a fresh `/review-story` pass. Ignore
-   `walkthrough` rows here — a walkthrough edits the documents without
-   re-examining them, so counting it would let its own edits certify
-   themselves.
+3. **Stale review**: the story moved since the newest `Kind = review` journal
+   row. Ignore `walkthrough` rows here — a walkthrough edits the documents
+   without re-examining them, so counting it would let its own edits certify
+   themselves. Recommend a fresh `/review-story` pass when any of these holds:
+   - The row has a sha in `Reviewed` and this lists a line:
+     `git diff -M --name-status <Reviewed-sha>..HEAD -- .stories/<story> ':!.stories/<story>/review.md' ':!.stories/<story>/story.md' ':!.stories/<story>/delivery.md' ':!.stories/<story>/implementation.md' ':!.stories/<story>/code-review.md' | grep -vP '^R\d+\t[^\t]+\t.*/issues/done/'`.
+     `review.md` is excluded so the review's own commits don't count, and
+     `story.md` because frame churn must not stale a spec review, and the run
+     logs (`delivery.md`, `implementation.md`, `code-review.md`) so a run's own
+     ledger and log commits don't either; edits to
+     `spec.md` and `issues/**` count. Renames
+     into `issues/done/` are filtered out at any similarity, because closing an
+     issue renames it and deletes its `Label:` line; closing an issue does not
+     make a review stale, while any other change, including a rename elsewhere,
+     does. Don't use `git diff --quiet`: it exits 1 on a rename. Accepted
+     limit: an edit made in the same commit as the close goes unseen by the
+     gate; the next review reads it through its delta.
+   - The story has uncommitted or untracked edits:
+     `git status --porcelain -- .stories/<story>` lists anything other than
+     `review.md`, `story.md` and the run logs (`delivery.md`,
+     `implementation.md`, `code-review.md`). The sha test only sees commits and `git diff` can't see
+     untracked files.
+   - The recorded sha is not an ancestor of `HEAD`
+     (`git merge-base --is-ancestor <sha> HEAD` fails, e.g. after a rebase or
+     squash): the gate can't prove the story unchanged. The remedy is a full
+     `/review-story` pass.
+   - The row has no sha (legacy, including `working tree`): fall back to the
+     date test — `spec.md` or any file under `issues/` (not `story.md`)
+     modified after the row's date.
 
 This is a stop, not a log line. Do not proceed on the assumption that a
 warning the user may never read counts as consent — but do proceed
@@ -224,6 +320,33 @@ This applies to issues closed from 2026-11-04 on, starting with
 `2-identity-api#05`. Story `14-agent-skills`, which builds the rule, is exempt.
 It gates closing, not starting: starting work is the review file's gate.
 
+## Worktrees
+
+This is the one place that defines worktree paths and branch names; skills
+point here instead of restating them. Every path carries the story number, so
+two stories never collide. `<repo>` is the repository directory name.
+Start a new story via `/start-story`; the story's worktree paths and branch
+names live in the table below.
+
+| Purpose | Path | Branch | Made by | Removed by | Branch after |
+|---|---|---|---|---|---|
+| `story` | `../<repo>-<n>` | the story branch | the user | the user, after the story merges | the user's call |
+| `impl` | `../<repo>-impl-<n>-<NN>` | `impl/<n>-<NN>-<slug>` | `implement-story`, one per issue | the merger, after the merge | deleted once merged; kept with its worktree when the issue is stopped |
+| `proto` | `../<repo>-proto-<n>-<NN>` | `proto/<n>-<NN>-<slug>` | `prototype`, whether started directly or by `de-risk` | `prototype`, after capture | kept, local; pushed only when the user asks to push |
+
+A standalone `/prototype` with no story or ticket uses
+`../<repo>-proto-<slug>` on `proto/<slug>`, with the same lifecycle.
+
+- One worktree per ticket. Within one story, builds run sequentially: parallel
+  worktrees would each build and check cold and contend for CPU and disk.
+  Text-only subagents (no build) may run in parallel.
+- The `story` worktree is the documented way to work two stories in parallel:
+  one session per story worktree, each running `/implement-story` there.
+- **Parallel-story caveat**: parallel stories each build cold and share the
+  machine's CPU, disk and any fixed port or local DB schema their
+  `scripts/check` uses. Running two is the user's call; merge conflicts
+  between them surface at PR time.
+
 ## Wayfinding operations
 
 Used by `/wayfinder`. The **map** is a file with one **child** file per
@@ -231,17 +354,20 @@ ticket, scoped to a story.
 
 - **Map**: `.stories/<story>/map.md` (the Notes / Decisions-so-far / Fog body).
 - **Child ticket**: `.stories/<story>/issues/NN-<slug>.md`, numbered from `01`.
-  A `Type:` line records the ticket type
+  A `Type:` line in the header block (where `Label:` lives) records the ticket type
   (`research`/`prototype`/`grilling`/`task`).
 - **Blocking**: a `Blocked by: NN, NN` line near the top. A ticket is
   unblocked when every file it lists is in `issues/done/`. A ticket that
   depends on another story's ticket names it as `<story>#<NN>`, such as
   `Blocked by: 01, 2-identity-api#13`, and that one counts as done once
   `.stories/<story>/issues/done/<NN>-*.md` exists, or
-  `.stories/done/<story>/issues/done/<NN>-*.md` once the whole story is done. Every dependency goes on
-  this line, never only in prose, so a frontier scan can check it.
+  `.stories/done/<story>/issues/done/<NN>-*.md` once the whole story is done.
+  Every dependency goes on this line, never only in prose, so a frontier scan
+  can check it.
 - **Frontier**: scan `.stories/<story>/issues/` (excluding `done/`) for files
-  that are unblocked and unclaimed; first by number wins.
+  that **carry a `Type:` line in the header block** (like `Label:`, not a prose mention) and are unblocked and unclaimed; first by
+  number wins. Tickets without `Type:` are implementation issues owned by
+  `implement-story`, which in turn skips `Type:`-carrying tickets.
 - **Claim**: set a `Claimed: yes` line near the top and save before any work.
 - **Resolve**: append the answer under an `## Answer` heading, move the file
   into `issues/done/`, then append a context pointer (gist + link) to the

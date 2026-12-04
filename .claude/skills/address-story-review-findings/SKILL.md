@@ -70,6 +70,17 @@ Every finding ends in exactly one of these, and every one gets a dated note in t
 **File it** moves an implementation note (e.g. "the loop must filter path-item keys") to the issue that will do the
 work; that is a resolution, not a dodge.
 
+**A `rules` row** (review-story's [rules-axis.md](../review-story/rules-axis.md)) is never offered **File it** and never ends in it, in either mode: only
+changing the text or a waiver accepts one. Its **Waive** also adds the row's line to the spec's "Exceptions" list, as
+rules-axis.md "Waivers" defines, and dates the `wontfix` comment; both edits go in the same commit (under `nocommit`,
+both stay uncommitted together).
+
+### Advisories
+
+`advisory` rows (recorded, not owed; the test is `../codebase-design/MATERIALITY.md`, relative to this skill's directory) are not `open`, so the walk above skips them and the six outcomes are unchanged. After the last material finding, interactive mode presents all advisories as **one trailing batch**, **defaulted-ignored**: a short list (`R<n>`, `Affects`, description with its `failed test:` reason), no per-row ritual and no answer needed. An objection to a row flips it to `open`, and it is then walked as a finding.
+
+Promoting an `advisory` to `open`, or demoting an `open` row to `advisory`, is the **user's power alone**, exercised by direct instruction (an objection to the batch, or a command during the walk). It is a user command outside the six outcomes, not an outcome: a `rules` row is never demoted. Record it as a dated `Comments` note with the user's reason, and commit it like a treated finding. No agent path, `auto` included, demotes an `open` row or promotes an advisory on its own; `auto` ignores advisories.
+
 ## Making changes
 
 Unlike `review-story`, this skill **may** edit the story documents and the code: most findings are "`spec.md` §2
@@ -93,7 +104,7 @@ the explicit ask to commit, per the exception in `docs/agents/commit-policy.md`.
 - **Before the first finding**, check once:
   - the branch, per `docs/agents/commit-policy.md`. If it has no `<n>-` prefix, or the story isn't
     the branch's own and the owner hasn't ruled that its commits go here, ask then, not mid-walk;
-  - the story's documents (`spec.md`, `issues/**`, `review.md`). If any has uncommitted changes, offer to commit them
+  - the story's documents (`story.md`, `spec.md`, `issues/**`, `review.md`). If any has uncommitted changes, offer to commit them
     first as `Commit story <n> documents before review (#<n>)`. If the user declines, carry on as `nocommit`.
 - **One commit per treated finding.** Every outcome writes a dated comment, so every treated finding gets a commit,
   including those that only edit `review.md` (filed, waived, superseded, left open). A finding the user stopped
@@ -102,8 +113,7 @@ the explicit ask to commit, per the exception in `docs/agents/commit-policy.md`.
 - **Stage only the paths this finding touched**, by name. Never `git add -A` or `git commit -a`. If a code file the fix
   needs already has unrelated uncommitted edits, don't fix it: **Leave open** with a comment saying so, and list it at
   the end as needing the user.
-- **Subject** `Address R<n>: <short outcome> (#<story>)`, such as `Address R181: file the path-item filter in
-  issue 04 (#2)`. The body carries the finding; trailers follow `docs/agents/commit-policy.md`.
+- **Subject** `Address R<n>: <short outcome> (#<story>)`, such as `Address R181: file the path-item filter in issue 04 (#2)`. The body carries the finding; trailers follow `docs/agents/commit-policy.md`.
 - **Never push** without an explicit instruction.
 
 ## Finishing
@@ -156,7 +166,8 @@ For each open finding, in order, still re-reading the current state first:
     `*<part>`). Every part must be unchanged for the row to be skipped.
   - **Fallback**: a part that resolves to no tracked file or to several (prose, a glob, an ambiguous partial path)
     counts as changed, so the row is treated as usual.
-- **Record each outcome** with a dated `Comments` note exactly as in interactive mode, and run the cheapest relevant
+- **Record each outcome** with a dated `Comments` note exactly as in interactive mode, plus the `auto:` mark
+  ([address-code-review-findings](../address-code-review-findings/SKILL.md) "Auto mode"); then run the cheapest relevant
   check for any code you changed.
 - **A failing check**: revert that finding's change by restoring only the paths it touched (`git restore -- <paths>`,
   and delete files it created), never a blanket reset. Leave the finding open with a comment quoting the failure,

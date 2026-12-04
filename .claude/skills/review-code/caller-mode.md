@@ -8,7 +8,7 @@ over five inputs in its prompt. Each replaces a step and its up-front question:
    author's, the orchestrator's and the implementers'; `By` in step 7 names it.
 3. **Baseline check result** (`green`, `missing`, `skeleton, nothing checked`, or a red one the user chose to run
    past): replaces running `scripts/check` in step 3b and the baseline question. Step 7 records it in the `check` row
-   as `Notes`, and the loop's own check (loop step 7) still runs between rounds.
+   as `Notes`, and the loop's own check (loop step 7) runs once at the end, subject to the freshness rule.
 4. **Commit filter**, the subject suffix `(#<n>)`: step 1's range and commit list become
    `git log <fixed-point>..HEAD --oneline --grep='(#<n>)$'`, and the diff command is
    `git log <fixed-point>..HEAD --reverse --patch --cc --grep='(#<n>)$'`, so only those commits' changes are shown,

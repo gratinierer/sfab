@@ -1,0 +1,3 @@
+interface:
+  display_name: "New story"
+  short_description: "Start one story from a GitHub issue or idea"

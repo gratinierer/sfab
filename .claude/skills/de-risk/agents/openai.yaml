@@ -1,0 +1,3 @@
+interface:
+  display_name: "De-risk"
+  short_description: "Build artifacts that retire a story's frame uncertainties"

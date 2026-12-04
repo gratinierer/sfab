@@ -1,0 +1,3 @@
+interface:
+  display_name: "Frame"
+  short_description: "Draft the one-page scope before any spec"

@@ -27,7 +27,7 @@ Prompt each sub-agent with a separate technical brief (file paths, coupling deta
 - Agent 3: "Optimise for the most common caller: make the default case trivial."
 - Agent 4 (if applicable): "Design around ports & adapters for cross-seam dependencies."
 
-Include both [SKILL.md](SKILL.md) vocabulary and GLOSSARY.md vocabulary in the brief so each sub-agent names things consistently with the architecture language and the project's domain language.
+**Pointers, not pastes.** The brief names the vocabulary files; it does not contain them or list their terms. Name [SKILL.md](SKILL.md) by absolute path, composed from this skill's base directory as the harness reports it, and the repo's glossaries by repo-relative path: the root `GLOSSARY.md`, or, when `GLOSSARY-MAP.md` exists, that file plus each context `GLOSSARY.md` relevant to the module (see `docs/agents/domain.md`); if the repo has neither, say so. Tell each sub-agent to read them so it names things consistently with the architecture language and the project's domain language, and: "If you cannot read a file this brief names, stop: report the path and the error and design nothing."
 
 Each sub-agent outputs:
 

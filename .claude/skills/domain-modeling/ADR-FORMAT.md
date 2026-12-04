@@ -9,18 +9,26 @@ Create the `docs/adr/` directory lazily: only when the first ADR is needed.
 ```md
 # {Short title of the decision}
 
-{1-3 sentences: what's the context, what did we decide, and why.}
+Status: accepted
+
+## Decision
+
+- {One binding rule: must / never / always.}
+- {Another rule.}
+
+## Context
+
+{Why, and the history that led here.}
 ```
 
-That's it. An ADR can be a single paragraph. The value is in recording *that* a decision was made and *why*, not in filling out sections.
+- **Required**: a title, a Status (frontmatter `status:` or a `Status:` line: `proposed | accepted | deprecated | superseded by ADR-NNNN`) and a `## Decision` section.
+- **Decision** holds only binding rules: at most about ten bullets, each one rule, no rationale.
+- **Optional sections**, after Decision and only when they add genuine value: `## Context` (why, history), `## Considered Options` (rejected alternatives worth remembering), `## Consequences` (effects only; anything binding belongs in Decision).
+- **Headings are in English**, whatever the body language.
+- **Amendment**: a change that adds or tightens a rule and leaves the rest standing goes into a dated `## Amendment (<date>, <ticket>)` section of the accepted ADR.
+- **Reversal or replacement** of a rule is a new ADR that supersedes the old one; the old ADR's Decision is never edited in place. A whole replacement sets the old Status to `Superseded by <ADR>`; superseding only a part sets it to `Accepted, <part> superseded by <ADR>`, so the rest stays binding.
 
-## Optional sections
-
-Only include these when they add genuine value. Most ADRs won't need them.
-
-- **Status** frontmatter (`proposed | accepted | deprecated | superseded by ADR-NNNN`): useful when decisions are revisited
-- **Considered Options**: only when the rejected alternatives are worth remembering
-- **Consequences**: only when non-obvious downstream effects need to be called out
+These rules apply to new ADRs; existing ADRs are not migrated.
 
 ## Numbering
 
@@ -45,3 +53,12 @@ If a decision is easy to reverse, skip it: you'll just reverse it. If it's not s
 - **Deliberate deviations from the obvious path.** "We're using manual SQL instead of an ORM because X." Anything where a reasonable reader would assume the opposite. These stop the next engineer from "fixing" something that was deliberate.
 - **Constraints not visible in the code.** "We can't use AWS because of compliance requirements." "Response times must be under 200ms because of the partner API contract."
 - **Rejected alternatives when the rejection is non-obvious.** If you considered GraphQL and picked REST for subtle reasons, record it; otherwise someone will suggest GraphQL again in six months.
+
+### Not an ADR
+
+These go into the story's `spec.md`, not `docs/adr/`:
+
+- Seed or test data choices.
+- Story-local choices.
+- A single module's convention.
+- Anything easy to reverse.

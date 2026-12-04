@@ -73,6 +73,12 @@ Every finding ends in exactly one of these, and every one gets a dated note in t
 A judgement-call smell is often rightly waived, but only the user can waive it. **File it** suits work another issue
 will do, such as a deployed check that belongs to a smoke script.
 
+### Advisories
+
+`advisory` rows (recorded, not owed; the test is `../codebase-design/MATERIALITY.md`, relative to this skill's directory) are not `open`, so the walk above skips them and the six outcomes are unchanged. After the last material finding, interactive mode presents all advisories as **one trailing batch**, **defaulted-ignored**: a short list (`C<n>`, axis, `Affects`, description with its `failed test:` reason), no per-row ritual and no answer needed. An objection to a row flips it to `open`, and it is then walked as a finding. Security findings are never advisory.
+
+Promoting an `advisory` to `open`, or demoting an `open` row to `advisory`, is the **user's power alone**, exercised by direct instruction (an objection to the batch, or a command during the walk). It is a user command outside the six outcomes, not an outcome: record it as a dated `Comments` note with the user's reason, and commit it like a treated finding. No agent path, `auto` included, demotes an `open` row or promotes an advisory on its own; `auto` ignores advisories.
+
 ## Making changes
 
 This skill **may** edit the code, the tests and the story documents. The guard:
@@ -84,9 +90,10 @@ This skill **may** edit the code, the tests and the story documents. The guard:
 - **Run the cheapest check that covers the change**, such as one test file, after every finding that changed code.
   If it fails, interactive mode shows the failure and asks; `auto` follows "Auto mode". Never mark a finding
   `resolved` over a failing check.
-- **Run the repo's `scripts/check` once at the end** of a standalone walkthrough, before the walkthrough row's commit
+- **Run the repo's `scripts/check` once at the end** of a standalone walkthrough, before the walkthrough row's commit,
+  unless the freshness rule in `review-code` step 3b says a green run is still fresh
   (output captured: read only the exit code and, on failure, the last ~40 lines; skip if the repo has none), and
-  report a failure as needing the user. Inside a review loop the loop runs it before each closing review instead.
+  report a failure as needing the user. Inside a review loop the loop runs it once at its end instead.
 
 ## Committing
 
@@ -96,7 +103,7 @@ the explicit ask to commit, per the exception in `docs/agents/commit-policy.md`.
 - **Before the first finding**, check once:
   - the branch, per `docs/agents/commit-policy.md`. If it has no `<n>-` prefix, or the story isn't
     the branch's own and the owner hasn't ruled that its commits go here, ask then, not mid-walk;
-  - the story's documents (`spec.md`, `issues/**`, `code-review.md`). If any has uncommitted changes, offer to commit
+  - the story's documents (`story.md`, `spec.md`, `issues/**`, `code-review.md`). If any has uncommitted changes, offer to commit
     them first as `Commit story <n> documents before review (#<n>)`. If the user declines, carry on as `nocommit`.
 - **One commit per treated finding.** Every outcome writes a dated comment, so every treated finding gets a commit,
   including those that only edit `code-review.md` (filed, waived, superseded, left open). A finding the user stopped
@@ -115,8 +122,7 @@ When every open finding has been handled, or the user stops:
 
 1. Append **one** journal row to `code-review.md`, with `Kind` = `walkthrough`: `Findings` = `0 new, 3 resolved,
    2 still open`; `Notes` = "walkthrough, not a review pass". A walkthrough changes code without re-reviewing it, so
-   it never counts as a `code-review` row. Commit the row on its own, as `Record walkthrough of story <n>
-   code review (#<n>)`, unless `nocommit`.
+   it never counts as a `code-review` row. Commit the row on its own, as `Record walkthrough of story <n> code review (#<n>)`, unless `nocommit`.
 2. Summarise in chat: what was resolved, what was filed as issues, what is still open and why.
 3. **Say what the closing gate still needs.** An issue closes only when no finding against it is open and a
    `code-review` row's range reaches its last commit outside `.stories/` and `docs/`. Fixes made here are new
@@ -161,6 +167,8 @@ For each open finding, in order, still re-reading the current state first:
   - **Fallback**: a part that resolves to no tracked file or to several (prose, a glob, an ambiguous partial path)
     counts as changed, so the row is treated as usual.
 - **Record each outcome** with a dated `Comments` note, and run the cheapest relevant check for any code you changed.
+  **The `auto:` mark**: a note deciding the row (`resolved`, `superseded`) starts, after its date, with `auto:`, so a
+  reader and `/deliver` can tell an auto decision from a user's. This is the one definition; other skills link here.
 - **A failing check**: revert that finding's change by restoring only the paths it touched (`git restore --
   <paths>`, and delete files it created), never a blanket reset. Leave the finding open with a comment quoting the
   failure, commit only that comment, and list it as needing the user. A reverted change is not progress. If the
